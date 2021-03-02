@@ -427,6 +427,7 @@
         (sb-sys:extern-alien-name function)
         (sb-sys:find-dynamic-foreign-symbol-address function)
         (sb-sys:find-foreign-symbol-address function)
+        (sb-sys:find-linkage-table-foreign-symbol-address function)
         (sb-sys:foreign-symbol-address function)
         (sb-sys:foreign-symbol-sap function)
         #+(and win32 x86-64)
@@ -435,6 +436,8 @@
         (sb-sys:get-system-info function)
         (sb-sys:in-interruption macro)
         (sb-sys:invoke-interruption function)
+        (sb-sys:linkage-table-address function)
+        (sb-sys:linkage-table-index function)
         (sb-sys:memmove function)
         (sb-sys:memory-fault-error condition)
         #-win32
