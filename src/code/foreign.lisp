@@ -27,7 +27,14 @@
              ;; Produce two values: an indicator of whether the foreign symbol was
              ;; found; and the address as an integer if found, or a guard address
              ;; which when accessed will result in an UNDEFINED-ALIEN-ERROR.
-             `(let ((addr (find-dynamic-foreign-symbol-address name)))
+             ;; Without dlopen nothing can be found at runtime: every symbol
+             ;; the image needs must already be in the prelinked table, so a
+             ;; symbol entered here is undefined, exactly as if dlsym had
+             ;; failed to find it. (NAME is still referenced so that callers
+             ;; binding it only for this macro don't get an unused-variable
+             ;; warning, which would fail the build.)
+             `(let ((addr #+os-provides-dlopen (find-dynamic-foreign-symbol-address name)
+                          #-os-provides-dlopen (and name nil)))
                 (cond (addr
                        (values t addr))
                       (t
@@ -210,7 +217,7 @@ symbol designates a variable. May enter the symbol into the linkage-table."
 (defun foreign-reinit ()
   (fixup-prelinked-linkage-table-entries)
   #+os-provides-dlopen (reopen-shared-objects)
-  (update-alien-linkage-table t))
+  #+os-provides-dlopen (update-alien-linkage-table t))
 
 ;;; Cleanups before saving a core
 (defun foreign-deinit ()
