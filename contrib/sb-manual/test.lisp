@@ -428,6 +428,7 @@
         (sb-sys:find-dynamic-foreign-symbol-address function)
         (sb-sys:find-foreign-symbol-address function)
         (sb-sys:find-linkage-table-foreign-symbol-address function)
+        (sb-sys:fixup-prelinked-linkage-table-entries function)
         (sb-sys:foreign-symbol-address function)
         (sb-sys:foreign-symbol-sap function)
         #+(and win32 x86-64)

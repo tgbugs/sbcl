@@ -534,6 +534,11 @@
  ;; detects whether COMPUTE-POLLFDS is defined and therefore
  ;; testable.
  (:os-provides-poll :auto :retain nil)
+ ;; Used by genesis and C. Genesis uses presence of this feature to
+ ;; determine if a C file should be written to contain the linkage
+ ;; info (src/runtime/linkage-table-prelink-info.c), which the runtime
+ ;; then uses to fill the alien linkage table instead of dlsym.
+ (:sb-prelink-linkage-table nil :retain nil)
  ;; The final batch of symbols is strictly for C. The LISP_FEATURE_
  ;; prefix on the corresponding #define is unfortunate.
  (:gcc-tls :auto :retain nil)
