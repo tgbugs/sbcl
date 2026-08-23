@@ -2468,6 +2468,13 @@ Legal values for OFFSET are -4, -8, -12, ..."
                               sorted-pairs)
                       :test #'equal))
 
+      ;; The table's length, so that os_link_runtime does not read past it.
+      ;; Weak, like the table, so that the override object of README
+      ;; approach one can replace both.
+      #-win32
+      (format output "__attribute__((weak)) unsigned alien_linkage_table_n_warm = ~D;~%" (length sorted-pairs))
+      #+win32
+      (format output "unsigned alien_linkage_table_n_warm = ~D;~%" (length sorted-pairs))
       #-win32
       (format output "uintptr_t __attribute__((weak)) alien_linkage_values[] = {~%")
       #+win32

@@ -23,6 +23,9 @@
     (list (make-hash-table :test 'equal :synchronized t)))
 (declaim (type (cons hash-table) *linkage-info*))
 
+;;; There 2 vars are not defglobal, as defglobal implies always-bound.
+(declaim (global *runtime-dlhandle* *shared-objects*))
+
 (macrolet ((dlsym-wrapper (&optional warn)
              ;; Produce two values: an indicator of whether the foreign symbol was
              ;; found; and the address as an integer if found, or a guard address
@@ -173,8 +176,11 @@ linkage table to find the address."
   "Return the address of the foreign symbol NAME, or NIL. Does not enter the
 symbol in the linkage table, and never returns an address in the linkage-table."
   (or
+   ;; dlsym first, as upstream: a shared object loaded later wins over a
+   ;; same-named linkage-table entry. Without a runtime handle (a fully
+   ;; static executable) dlsym would error, so use the linkage table.
    #+os-provides-dlopen
-   (find-dynamic-foreign-symbol-address name)
+   (and *runtime-dlhandle* (find-dynamic-foreign-symbol-address name))
    (find-linkage-table-foreign-symbol-address name)))
 
 ;;; Note that much conditionalization is for nothing at this point, because all
@@ -272,8 +278,6 @@ symbol designates a variable. May enter the symbol into the linkage-table."
                          (alien-funcall dladdr addr (addr info))))
         (slot info 'symbol)))))
 
-;;; There 2 vars are not defglobal, as defglobal implies always-bound.
-(declaim (global *runtime-dlhandle* *shared-objects*))
 (defun !foreign-cold-init ()
   (let ((pairvector (the simple-vector (cdr *linkage-info*)))
         (ht (make-hash-table :test 'equal :synchronized t)))

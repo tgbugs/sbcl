@@ -119,12 +119,14 @@ EOF
 # file with
 # tools-for-build/create-linkage-table-prelink-info-override.lisp, and rebuild
 # with "make -C src/runtime all".)
+#
+# "weak" lets the override object of README approach one replace this table.
 if [ -f output/linkage-table-full.sexp ]; then
     echo //regenerating prelink linkage table for the warm core
     ./src/runtime/sbcl --core output/cold-sbcl.core \
                        --no-sysinit --no-userinit \
                        --script tools-for-build/create-linkage-table-prelink-info-override.lisp \
-                       output/linkage-table-full.sexp src/runtime/linkage-table-prelink-info.c
+                       output/linkage-table-full.sexp src/runtime/linkage-table-prelink-info.c weak
     $GNUMAKE $SBCL_MAKE_JOBS -C src/runtime all
 fi
 

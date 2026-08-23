@@ -214,6 +214,11 @@ os_dlsym_default(char *name)
 #endif
 
 int alien_linkage_table_n_prelinked;
+#ifdef LISP_FEATURE_SB_PRELINK_LINKAGE_TABLE
+// Length of alien_linkage_values. The definition is weak, but this reference
+// must be strong so that the linker pulls it out of libsbcl.a (ELF cores).
+extern unsigned alien_linkage_table_n_warm;
+#endif
 extern lispobj* get_alien_linkage_table_initializer();
 void os_link_runtime(lispobj vector, lispobj count)
 {
@@ -224,9 +229,16 @@ void os_link_runtime(lispobj vector, lispobj count)
     // Table is the possibly nonexistent array of words filled in by the system linker.
     lispobj* table = get_alien_linkage_table_initializer();
     if (table) {
-        // Every entry in sb-sys:*linkage-info* is considered pre-linked
-        int n = alien_linkage_table_n_prelinked = fixnum_value(name_table->data[0]);
-        for ( ; n-- ; linkage_index++, name_index += 2, table++ ) {
+        int n = fixnum_value(name_table->data[0]);
+#ifdef LISP_FEATURE_SB_PRELINK_LINKAGE_TABLE
+        // A core saved after the build can have more entries than the table.
+        // Prelink only the table's entries; update-alien-linkage-table
+        // resolves the rest at reinit.
+        if (n > alien_linkage_table_n_warm)
+            n = alien_linkage_table_n_warm;
+#endif
+        alien_linkage_table_n_prelinked = n;
+        for (int i = 0; i < n; i++) {
             lispobj name = name_table->data[name_index];
             gc_assert(fixnum_value(name_table->data[1+name_index]) == linkage_index);
             bool is_data = listp(name);
@@ -234,6 +246,9 @@ void os_link_runtime(lispobj vector, lispobj count)
             // of a toolchain fully supporting arbitrary characters is low.
             gc_assert(simple_base_string_p(is_data ? CONS(name)->car : name));
             arch_write_linkage_table_entry(linkage_index, (void*)*table, is_data);
+            linkage_index++;
+            name_index += 2;
+            table++;
         }
     } else { // Process only 'count' entries by looking them up
 #ifndef LISP_FEATURE_SB_PRELINK_LINKAGE_TABLE

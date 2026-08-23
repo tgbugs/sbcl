@@ -1,6 +1,6 @@
 (in-package :cl-user)
 
-(defun foreign-symbols-to-c (output-pathname sorted-symbols)
+(defun foreign-symbols-to-c (output-pathname sorted-symbols weak-p)
   (with-open-file (output output-pathname
                           :direction :output
                           :if-exists :supersede)
@@ -18,10 +18,17 @@
                             (remove t sorted-symbols :key #'third))
                     :test #'equal))
 
-    #-win32
-    (format output "uintptr_t __attribute__((weak)) alien_linkage_values[] = {~%")
-    #+win32
-    (format output "uintptr_t alien_linkage_values[] = {~%")
+    ;; Emit the table's length too (see os_link_runtime). Weak for the
+    ;; build-time file from make-target-2.sh, strong for the override object,
+    ;; which must replace it.
+    (let ((weak (and weak-p #+win32 nil t)))
+      (if weak
+          (progn
+            (format output "__attribute__((weak)) unsigned alien_linkage_table_n_warm = ~D;~%" (length sorted-symbols))
+            (format output "uintptr_t __attribute__((weak)) alien_linkage_values[] = {~%"))
+          (progn
+            (format output "unsigned alien_linkage_table_n_warm = ~D;~%" (length sorted-symbols))
+            (format output "uintptr_t alien_linkage_values[] = {~%"))))
 
     ;; One address per linkage-table entry, in linkage-index order, matching
     ;; the format that os_link_runtime consumes (and that the genesis
@@ -36,9 +43,11 @@
     (format output "};~%")))
 
 (defun main (&optional (args (cdr sb-ext:*posix-argv*)))
+  ;; Usage: <input.sexp> <output.c> [weak]
   (foreign-symbols-to-c (second args)
                         (with-open-file (s (first args))
-                          (read s))))
+                          (read s))
+                        (string= (or (third args) "") "weak")))
 
 (eval-when (:execute)
   (let ((args (cdr sb-ext:*posix-argv*)))
